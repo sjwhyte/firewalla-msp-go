@@ -49,17 +49,31 @@ func (a AlarmID) MarshalJSON() ([]byte, error) {
 // String returns the alarm ID as a plain string (e.g. for URL paths or logging).
 func (a AlarmID) String() string { return string(a) }
 
-// AlarmStatus is the status of an alarm. The MSP API may return this as a
-// JSON number (e.g. an internal status code) or a JSON string (e.g. "active",
-// "archived"); AlarmStatus accepts both forms.
+// AlarmStatus is the status of an alarm. The MSP API documents a numeric
+// enum in responses (1 = active, 2 = archived) and the string form in search
+// queries. Decoding maps the numeric codes to the string form, so values can
+// be compared against AlarmStatusActive and AlarmStatusArchived. Unknown
+// codes are kept as their decimal text.
 type AlarmStatus string
+
+const (
+	AlarmStatusActive   AlarmStatus = "active"
+	AlarmStatusArchived AlarmStatus = "archived"
+)
 
 func (a *AlarmStatus) UnmarshalJSON(data []byte) error {
 	var s string
 	if err := unmarshalFlexibleString(&s, data); err != nil {
 		return err
 	}
-	*a = AlarmStatus(s)
+	switch s {
+	case "1":
+		*a = AlarmStatusActive
+	case "2":
+		*a = AlarmStatusArchived
+	default:
+		*a = AlarmStatus(s)
+	}
 	return nil
 }
 
@@ -148,6 +162,16 @@ type Alarm struct {
 	Remote      *AlarmRemote    `json:"remote,omitempty"`
 	Transfer    *AlarmTransfer  `json:"transfer,omitempty"`
 	Analytics   json.RawMessage `json:"analytics,omitempty"`
+	Protocol    string          `json:"protocol,omitempty"`
+
+	// DataPlan is set for AlarmMonthlyDataPlan.
+	DataPlan *AlarmDataPlan `json:"dataPlan,omitempty"`
+	// VPN is set for the three VPN alarm types.
+	VPN *AlarmVPN `json:"vpn,omitempty"`
+	// Port is set for AlarmOpenPort.
+	Port *AlarmOpenedPort `json:"port,omitempty"`
+	// WAN is set for AlarmInternetConn.
+	WAN *AlarmWAN `json:"wan,omitempty"`
 }
 
 type AlarmDevice struct {
@@ -159,6 +183,9 @@ type AlarmDevice struct {
 	Network    *NetworkRef    `json:"network,omitempty"`
 	DeviceType string         `json:"deviceType,omitempty"`
 	PortInfo   *AlarmPortInfo `json:"portInfo,omitempty"`
+	Group      *DeviceGroup   `json:"group,omitempty"`
+	// LastActive is set for AlarmDeviceOffline.
+	LastActive Timestamp `json:"lastActive,omitempty"`
 }
 
 type AlarmRemote struct {
@@ -178,6 +205,51 @@ type AlarmTransfer struct {
 	Upload   int64   `json:"upload"`
 	Total    int64   `json:"total"`
 	Duration float64 `json:"duration,omitempty"`
+	// Percentage is the share of total bandwidth or of the data plan.
+	Percentage float64        `json:"percentage,omitempty"`
+	Stats      []TransferStat `json:"stats,omitempty"`
+}
+
+// TransferStat is one point in a transfer time series.
+type TransferStat struct {
+	TS       Timestamp `json:"ts"`
+	Download int64     `json:"download"`
+	Upload   int64     `json:"upload"`
+}
+
+// AlarmDataPlan describes the data plan that was exceeded.
+type AlarmDataPlan struct {
+	Quota int64     `json:"quota"`
+	Begin Timestamp `json:"begin"`
+	End   Timestamp `json:"end"`
+}
+
+// AlarmVPN describes the VPN profile whose connection status changed.
+type AlarmVPN struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Type        string `json:"type"`    // "ovpn" or "wg"
+	SubType     string `json:"subType"` // "cs" (remote access) or "s2s" (site to site)
+	DeviceCount int    `json:"deviceCount"`
+	Strict      bool   `json:"strict"` // kill switch enabled
+}
+
+// AlarmOpenedPort describes a port that was opened on the WAN.
+type AlarmOpenedPort struct {
+	DevicePort  int    `json:"devicePort"`
+	Protocol    string `json:"protocol"`
+	PublicPort  int    `json:"publicPort"`
+	Description string `json:"description,omitempty"` // UPnP only
+}
+
+// AlarmWAN describes an Internet connectivity change.
+type AlarmWAN struct {
+	Name     string   `json:"name"`
+	Status   int      `json:"status"` // 1 connected, 2 standby, 3 disconnected
+	Active   []string `json:"active"`
+	Switched bool     `json:"switched"`
+	Type     string   `json:"type"` // "primary_standby" or "load_balance"
+	Ready    bool     `json:"ready"`
 }
 
 // AlarmPortInfo describes a port used by a device or remote endpoint in an alarm.
@@ -256,4 +328,67 @@ func (s *AlarmsService) Delete(ctx context.Context, gid string, aid AlarmID) err
 	}
 	path := "/alarms/" + url.PathEscape(gid) + "/" + url.PathEscape(string(aid))
 	return s.client.do(ctx, "DELETE", path, nil, nil, nil)
+}
+
+// Archive moves an alarm to the archived state. Unlike Mute it creates no
+// silence exception, so matching traffic can raise new alarms. Requires MSP
+// 2.11.0 or later.
+func (s *AlarmsService) Archive(ctx context.Context, gid string, aid AlarmID) error {
+	if gid == "" || aid == "" {
+		return errors.New("firewalla: gid and aid are required")
+	}
+	path := "/alarms/" + url.PathEscape(gid) + "/" + url.PathEscape(string(aid)) + "/archive"
+	return s.client.do(ctx, "POST", path, nil, nil, nil)
+}
+
+// MuteTargetType selects what a mute silences.
+type MuteTargetType string
+
+const (
+	MuteTargetAlarmType MuteTargetType = "alarmType" // every alarm of the same type
+	MuteTargetDomain    MuteTargetType = "domain"    // a domain and its subdomains
+	MuteTargetIP        MuteTargetType = "ip"
+)
+
+// MuteScopeType selects which devices a mute applies to.
+type MuteScopeType string
+
+const (
+	MuteScopeDevice  MuteScopeType = "device"
+	MuteScopeGroup   MuteScopeType = "group"
+	MuteScopeUser    MuteScopeType = "user"
+	MuteScopeNetwork MuteScopeType = "network"
+	MuteScopeAll     MuteScopeType = "all" // every device on the box
+)
+
+// MuteTarget is what to silence. Value is required for domain and ip targets.
+type MuteTarget struct {
+	Type  MuteTargetType `json:"type"`
+	Value string         `json:"value,omitempty"`
+}
+
+// MuteScope is where the silence applies. Value is the device, group, user,
+// or network id, and is not used with MuteScopeAll.
+type MuteScope struct {
+	Type  MuteScopeType `json:"type"`
+	Value string        `json:"value,omitempty"`
+}
+
+// AlarmMute is the request body for AlarmsService.Mute.
+type AlarmMute struct {
+	Target MuteTarget `json:"target"`
+	Scope  MuteScope  `json:"scope"`
+}
+
+// Mute archives an alarm and creates a silence exception on the box for
+// matching future traffic. Requires MSP 2.11.0 or later.
+func (s *AlarmsService) Mute(ctx context.Context, gid string, aid AlarmID, body *AlarmMute) error {
+	if gid == "" || aid == "" {
+		return errors.New("firewalla: gid and aid are required")
+	}
+	if body == nil || body.Target.Type == "" || body.Scope.Type == "" {
+		return errors.New("firewalla: mute target type and scope type are required")
+	}
+	path := "/alarms/" + url.PathEscape(gid) + "/" + url.PathEscape(string(aid)) + "/mute"
+	return s.client.do(ctx, "POST", path, nil, body, nil)
 }

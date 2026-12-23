@@ -1,10 +1,30 @@
-# Changelog
+    # Changelog
 
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the major version is `0`, breaking changes may land in minor (`0.x`) releases.
 
 ## [Unreleased]
+
+Aligns the client with the published MSP v2 API reference as of 2026-12-23.
+
+### Added
+- `Alarms.Archive` and `Alarms.Mute` (MSP 2.11.0 or later), with `AlarmMute`, `MuteTarget`, and `MuteScope` types.
+- `Alarm` fields `Protocol`, `DataPlan`, `VPN`, `Port`, `WAN`; `AlarmDevice.Group` and `LastActive`; `AlarmTransfer.Percentage` and `Stats`.
+- `Flow` fields `GID`, `Block`, `BlockType`, `Duration`, `Count`, `Source`, `Destination`, `Group`.
+- `Rule` fields `Name`, `Group`, `ResumeAt`, `TimeUsage`, `Hit`; `RuleTarget.Port`, `RuleScope.Port`; `RuleCreate.Name` and `Group`.
+- `Box.License`, `TargetList.Count`, `query.DeviceNetworkID`, `AlarmStatusActive`, `AlarmStatusArchived`.
+
+### Changed
+- **Breaking:** `Flow.Device` is now `*FlowDevice` (was `*AlarmDevice`).
+- **Breaking:** numeric alarm statuses now decode as `"active"` / `"archived"` instead of `"1"` / `"2"`.
+- `RuleTarget.Value` is omitted from requests when empty, as `internet` targets require.
+
+### Fixed
+- `Rule.CreatedAt` and `UpdatedAt` now read the documented `ts` and `updateTs` keys, so they are no longer always zero.
+- Flows with a string `device.port` no longer fail to decode.
+- `query.Eq` now escapes `*` inside quoted values.
+- IDs in URL paths are no longer escaped twice, so IDs containing `/`, spaces, or `%` reach the server intact.
 
 ## [v0.5.0] - 2026-06-01
 

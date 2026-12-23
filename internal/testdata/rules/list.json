@@ -10,8 +10,8 @@
       "scope": {"type": "device", "value": "mac:AA:BB:CC:DD:EE:FF"},
       "status": "active",
       "notes": "Block example.com",
-      "createdAt": 1714000000,
-      "updatedAt": 1714867200
+      "ts": 1714000000,
+      "updateTs": 1714867200
     }
   ],
   "next_cursor": ""

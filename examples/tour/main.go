@@ -134,8 +134,12 @@ func main() {
 			if f.Device != nil {
 				dev = f.Device.Name
 			}
-			fmt.Printf("  %-8s  %-25s  %-25s  dl=%-10d ul=%-10d total=%d\n",
-				f.Direction, dev, f.Domain, f.Download, f.Upload, f.Total)
+			dest := "?"
+			if f.Destination != nil {
+				dest = f.Destination.Name
+			}
+			fmt.Printf("  %-8s  %-25s  %-25s  dl=%-10d ul=%-10d\n",
+				f.Direction, dev, dest, f.Download, f.Upload)
 		}
 	}
 

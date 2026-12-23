@@ -30,6 +30,7 @@ func BoxName(names ...string) Expr        { return orEqValues("box.name", names)
 func DeviceID(ids ...string) Expr         { return orEqValues("device.id", ids) }
 func DeviceName(names ...string) Expr     { return orEqValues("device.name", names) }
 func DeviceNameLike(glob string) Expr     { return Like("device.name", glob) }
+func DeviceNetworkID(ids ...string) Expr  { return orEqValues("device.network.id", ids) }
 func DeviceNetworkName(n ...string) Expr  { return orEqValues("device.network.name", n) }
 func RemoteCategory(cats ...string) Expr  { return orEqValues("remote.category", cats) }
 func RemoteDomain(domains ...string) Expr { return orEqValues("remote.domain", domains) }

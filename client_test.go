@@ -331,3 +331,24 @@ func TestDo_RedactsTokenInErrorURL(t *testing.T) {
 		t.Fatalf("URL contains token: %s", ae.URL)
 	}
 }
+
+func TestClient_EscapesPathIDsOnce(t *testing.T) {
+	c, mux, teardown := newTestServer(t)
+	defer teardown()
+	const id = "wg_peer:ab/c d+e=%f"
+	const escaped = "/v2/boxes/G1/devices/wg_peer:ab%2Fc%20d+e=%25f"
+	var got string
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		got = r.URL.EscapedPath()
+		w.WriteHeader(404)
+	})
+	name := "x"
+	_, err := c.Devices.Update(context.Background(), "G1", id, &DeviceUpdate{Name: &name})
+	if got != escaped {
+		t.Errorf("request path = %q, want %q", got, escaped)
+	}
+	var ae *APIError
+	if !errors.As(err, &ae) || ae.URL != escaped {
+		t.Errorf("err = %v, want APIError with URL %q", err, escaped)
+	}
+}

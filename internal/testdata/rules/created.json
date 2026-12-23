@@ -5,6 +5,6 @@
   "gid": "G1",
   "target": {"type": "domain", "value": "evil.example", "dnsOnly": true},
   "status": "active",
-  "createdAt": 1714867200,
-  "updatedAt": 1714867200
+  "ts": 1714867200,
+  "updateTs": 1714867200
 }

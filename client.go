@@ -147,12 +147,20 @@ func NewClient(domain, token string, opts ...Option) (*Client, error) {
 
 // do executes an HTTP request against the MSP API.
 //
-// path is appended to baseURL (must start with "/").
+// path is appended to baseURL (must start with "/"). It is taken as already
+// escaped, so callers must url.PathEscape any ids they put in it.
 // query, body, and out are all optional. If body is non-nil it is JSON-encoded.
 // On non-2xx, returns *APIError. On 2xx with out != nil, decodes JSON into out.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body any, out any) error {
 	u := *c.baseURL
-	u.Path += path
+	// Set both forms of the path. Assigning the escaped path to Path alone
+	// would make URL.String escape it a second time.
+	rawPath := c.baseURL.EscapedPath() + path
+	decoded, err := url.PathUnescape(rawPath)
+	if err != nil {
+		return fmt.Errorf("firewalla: build request path: %w", err)
+	}
+	u.Path, u.RawPath = decoded, rawPath
 	if query != nil {
 		u.RawQuery = query.Encode()
 	}
@@ -203,7 +211,7 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 			HTTPStatus: resp.StatusCode,
 			Body:       raw,
 			Method:     method,
-			URL:        u.Path,
+			URL:        u.EscapedPath(),
 			RequestID:  resp.Header.Get("X-Request-Id"),
 		}
 		var generic struct {
