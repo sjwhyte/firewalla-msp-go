@@ -214,18 +214,7 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 			URL:        u.EscapedPath(),
 			RequestID:  resp.Header.Get("X-Request-Id"),
 		}
-		var generic struct {
-			Message string `json:"message"`
-			Code    string `json:"code"`
-			Error   string `json:"error"`
-		}
-		if json.Unmarshal(raw, &generic) == nil {
-			ae.Code = generic.Code
-			ae.Message = generic.Message
-			if ae.Message == "" {
-				ae.Message = generic.Error
-			}
-		}
+		ae.Code, ae.Message = parseErrorBody(raw)
 		return ae
 	}
 
@@ -235,6 +224,38 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		}
 	}
 	return nil
+}
+
+// parseErrorBody pulls the code and message out of an error response. The
+// fields may be at the top level or nested under "error", and "error" may
+// instead be a plain message string. Anything else yields empty strings;
+// APIError.Body still holds the raw response.
+func parseErrorBody(raw []byte) (code, message string) {
+	var top struct {
+		Code    string          `json:"code"`
+		Message string          `json:"message"`
+		Error   json.RawMessage `json:"error"`
+	}
+	// A type mismatch in one field still leaves the others decoded.
+	_ = json.Unmarshal(raw, &top)
+	code, message = top.Code, top.Message
+
+	var text string
+	var nested struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(top.Error, &text) != nil {
+		_ = json.Unmarshal(top.Error, &nested)
+		text = nested.Message
+	}
+	if code == "" {
+		code = nested.Code
+	}
+	if message == "" {
+		message = text
+	}
+	return code, message
 }
 
 // Service placeholders. Methods and fields are added in their own files.

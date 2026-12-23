@@ -352,3 +352,27 @@ func TestClient_EscapesPathIDsOnce(t *testing.T) {
 		t.Errorf("err = %v, want APIError with URL %q", err, escaped)
 	}
 }
+
+func TestParseErrorBody(t *testing.T) {
+	cases := []struct {
+		raw, code, message string
+	}{
+		{`{"error":{"code":"unroutable_key"}}`, "unroutable_key", ""},
+		{`{"error":{"code":"c","message":"m"}}`, "c", "m"},
+		{`{"code":"c","message":"m"}`, "c", "m"},
+		{`{"error":"m"}`, "", "m"},
+		{`{"code":7,"message":"m"}`, "", "m"},
+		{`not json`, "", ""},
+		{``, "", ""},
+	}
+	for _, tc := range cases {
+		code, message := parseErrorBody([]byte(tc.raw))
+		if code != tc.code || message != tc.message {
+			t.Errorf("parseErrorBody(%q) = %q, %q; want %q, %q", tc.raw, code, message, tc.code, tc.message)
+		}
+	}
+	err := &APIError{HTTPStatus: 401, Method: "GET", URL: "/v2/boxes", Code: "unroutable_key"}
+	if got, want := err.Error(), "firewalla: GET /v2/boxes: 401 unroutable_key"; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
+	}
+}

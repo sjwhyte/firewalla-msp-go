@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- Error responses nested as `{"error":{"code":...}}` now populate `APIError.Code` and `Message`, and `Error()` shows the code when there is no message.
+
 ## [v0.6.0] - 2026-12-23
 
 Aligns the client with the published MSP v2 API reference as of 2026-12-23.

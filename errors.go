@@ -18,6 +18,9 @@ type APIError struct {
 
 func (e *APIError) Error() string {
 	if e.Message == "" {
+		if e.Code != "" {
+			return fmt.Sprintf("firewalla: %s %s: %d %s", e.Method, e.URL, e.HTTPStatus, e.Code)
+		}
 		return fmt.Sprintf("firewalla: %s %s: %d", e.Method, e.URL, e.HTTPStatus)
 	}
 	return fmt.Sprintf("firewalla: %s %s: %d %s", e.Method, e.URL, e.HTTPStatus, e.Message)
