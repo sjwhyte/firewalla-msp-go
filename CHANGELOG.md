@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [v0.6.1] - 2026-12-23
+
 ### Fixed
 - Error responses nested as `{"error":{"code":...}}` now populate `APIError.Code` and `Message`, and `Error()` shows the code when there is no message.
 
@@ -113,7 +115,8 @@ Initial public release.
 - Taskfile and GitHub Actions CI running gofmt, go vet, race tests, and staticcheck.
 - Release workflow that triggers on `v*` tags, validates the tag against `const Version`, re-runs CI, and creates a GitHub Release.
 
-[Unreleased]: https://github.com/sjwhyte/firewalla-msp-go/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/sjwhyte/firewalla-msp-go/compare/v0.6.1...HEAD
+[v0.6.1]: https://github.com/sjwhyte/firewalla-msp-go/releases/tag/v0.6.1
 [v0.6.0]: https://github.com/sjwhyte/firewalla-msp-go/releases/tag/v0.6.0
 [v0.5.0]: https://github.com/sjwhyte/firewalla-msp-go/releases/tag/v0.5.0
 [v0.4.0]: https://github.com/sjwhyte/firewalla-msp-go/releases/tag/v0.4.0
