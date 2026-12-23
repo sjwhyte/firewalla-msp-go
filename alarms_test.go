@@ -61,7 +61,7 @@ func TestAlarm_DecodesNumericAndStringStatus(t *testing.T) {
 		raw  string
 		want AlarmStatus
 	}{
-		{"numeric status", `{"aid":1,"gid":"G","type":1,"ts":1,"status":1}`, "1"},
+		{"numeric status", `{"aid":1,"gid":"G","type":1,"ts":1,"status":1}`, "active"},
 		{"string status active", `{"aid":1,"gid":"G","type":1,"ts":1,"status":"active"}`, "active"},
 		{"string status archived", `{"aid":1,"gid":"G","type":1,"ts":1,"status":"archived"}`, "archived"},
 	}

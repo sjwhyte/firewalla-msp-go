@@ -164,6 +164,7 @@ func escapeValue(v string) string {
 	if needsQuoting(v) {
 		s := strings.ReplaceAll(v, `\`, `\\`)
 		s = strings.ReplaceAll(s, `"`, `\"`)
+		s = strings.ReplaceAll(s, `*`, `\*`)
 		return `"` + s + `"`
 	}
 	return v

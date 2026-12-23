@@ -54,6 +54,8 @@ func main() {
 
 Generate a Personal Access Token in the MSP UI under **Account Settings → Create New Token**, then pass it to `NewClient`.
 
+If you sign in at `firewalla.net` rather than your own MSP domain, pass `"firewalla.net/api"` as the domain.
+
 ## Pagination
 
 Two layers, both backed by the same wire format `{count, results, next_cursor}`.
@@ -125,7 +127,16 @@ Retries: network errors, 429, 502, 503, 504. Honors `Retry-After`. Skips retry i
 
 ## Resources covered
 
-`Boxes`, `Devices`, `Alarms`, `Flows`, `Rules`, `TargetLists`, `Stats`, `Trends` — every endpoint in the MSP v2 Postman collection.
+`Boxes`, `Devices`, `Alarms`, `Flows`, `Rules`, `TargetLists`, `Stats`, `Trends` — every endpoint in the [MSP v2 API reference](https://docs.firewalla.net).
+
+Archiving and muting alarms, and deleting rules, require MSP 2.11.0 or later.
+
+```go
+err := c.Alarms.Mute(ctx, gid, aid, &firewalla.AlarmMute{
+    Target: firewalla.MuteTarget{Type: firewalla.MuteTargetDomain, Value: "example.com"},
+    Scope:  firewalla.MuteScope{Type: firewalla.MuteScopeDevice, Value: deviceID},
+})
+```
 
 ## Examples
 

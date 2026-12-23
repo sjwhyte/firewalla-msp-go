@@ -7,22 +7,64 @@ import (
 	"strconv"
 )
 
+// Flow is one network flow, or a blocked flow when Block is true.
+//
+// Status, Box, Domain, SPort, DPort, and Total are not part of the documented
+// response model and may be empty; prefer Block, GID, and Destination.
 type Flow struct {
-	TS        Timestamp    `json:"ts"`
-	Status    string       `json:"status"`
-	Direction string       `json:"direction"`
-	Box       *FlowBoxRef  `json:"box,omitempty"`
-	Device    *AlarmDevice `json:"device,omitempty"`
-	Network   *NetworkRef  `json:"network,omitempty"`
-	Category  string       `json:"category,omitempty"`
-	Domain    string       `json:"domain,omitempty"`
-	Region    string       `json:"region,omitempty"`
-	SPort     int          `json:"sport"`
-	DPort     int          `json:"dport"`
-	Download  int64        `json:"download"`
-	Upload    int64        `json:"upload"`
-	Total     int64        `json:"total"`
-	Protocol  string       `json:"protocol,omitempty"`
+	TS          Timestamp    `json:"ts"` // time the flow ended
+	GID         string       `json:"gid"`
+	Protocol    string       `json:"protocol,omitempty"`
+	Direction   string       `json:"direction"`
+	Block       bool         `json:"block"`
+	BlockType   string       `json:"blockType,omitempty"` // "ip" or "dns"; blocked flows only
+	Download    int64        `json:"download"`
+	Upload      int64        `json:"upload"`
+	Duration    float64      `json:"duration,omitempty"` // seconds
+	Count       int          `json:"count"`              // connections, sessions, or blocks
+	Device      *FlowDevice  `json:"device,omitempty"`
+	Source      *FlowHost    `json:"source,omitempty"`
+	Destination *FlowHost    `json:"destination,omitempty"`
+	Region      string       `json:"region,omitempty"`
+	Category    string       `json:"category,omitempty"`
+	Network     *NetworkRef  `json:"network,omitempty"`
+	Group       *DeviceGroup `json:"group,omitempty"`
+
+	Status string      `json:"status"`
+	Box    *FlowBoxRef `json:"box,omitempty"`
+	Domain string      `json:"domain,omitempty"`
+	SPort  int         `json:"sport"`
+	DPort  int         `json:"dport"`
+	Total  int64       `json:"total"`
+}
+
+// FlowDevice is the monitored device involved in a flow.
+type FlowDevice struct {
+	ID   string   `json:"id"`
+	Name string   `json:"name"`
+	IP   string   `json:"ip,omitempty"`
+	Port FlowPort `json:"port,omitempty"`
+}
+
+// FlowPort is a port number that the API returns as a JSON string. A JSON
+// number is accepted too.
+type FlowPort string
+
+func (p *FlowPort) UnmarshalJSON(data []byte) error {
+	var s string
+	if err := unmarshalFlexibleString(&s, data); err != nil {
+		return err
+	}
+	*p = FlowPort(s)
+	return nil
+}
+
+// FlowHost is one end of a flow. For a local device, ID and Name are the
+// device's; otherwise they are the remote domain or IP.
+type FlowHost struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	IP   string `json:"ip"`
 }
 
 type FlowBoxRef struct {

@@ -18,6 +18,7 @@ type Box struct {
 	Mode        string    `json:"mode"`
 	Online      bool      `json:"online"`
 	Version     string    `json:"version"`
+	License     string    `json:"license"`
 	PublicIP    string    `json:"publicIP"`
 	Location    string    `json:"location"`
 	LastSeen    Timestamp `json:"lastSeen"`

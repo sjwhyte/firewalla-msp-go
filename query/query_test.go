@@ -143,3 +143,9 @@ func TestRuleHelpers(t *testing.T) {
 		t.Errorf("BoxID = %q", got)
 	}
 }
+
+func TestEq_EscapesAsterisk(t *testing.T) {
+	if got, want := Eq("domain", "a*b").String(), `domain:"a\*b"`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}

@@ -13,6 +13,7 @@ type TargetList struct {
 	Name        string    `json:"name"`
 	Category    string    `json:"category,omitempty"`
 	Targets     []string  `json:"targets"`
+	Count       int       `json:"count,omitempty"` // returned by Get
 	Notes       string    `json:"notes,omitempty"`
 	LastUpdated Timestamp `json:"lastUpdated,omitempty"`
 }
